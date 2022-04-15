@@ -1,27 +1,34 @@
 {
- "autoname": "field:skill_name",
+ "autoname": "format:{company_abbr}-{skill_name}",
  "creation": "2019-04-16 09:54:39.486915",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
   "skill_name",
-  "company"
+  "company",
+  "company_abbr"
  ],
  "fields": [
   {
    "fieldname": "skill_name",
    "fieldtype": "Data",
-   "label": "Skill Name",
-   "unique": 1
+   "label": "Skill Name"
   },
   {
    "fieldname": "company",
    "fieldtype": "Link",
    "label": "Company",
    "options": "Company"
+  },
+  {
+   "fetch_from": "company.abbr",
+   "fetch_if_empty": 1,
+   "fieldname": "company_abbr",
+   "fieldtype": "Data",
+   "label": "Company Abbr"
   }
  ],
- "modified": "2021-10-14 01:12:05.257356",
+ "modified": "2022-01-27 12:53:09.846768",
  "modified_by": "waliullah.thebo@contentcreation.com.my",
  "module": "HR",
  "name": "Skill",

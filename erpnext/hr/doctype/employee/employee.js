@@ -14,6 +14,8 @@ erpnext.hr.EmployeeController = frappe.ui.form.Controller.extend({
 			return { query: "erpnext.controllers.queries.employee_query"} }
 	},
 
+
+	
 	refresh: function() {
 		var me = this;
 		erpnext.toggle_naming_series();

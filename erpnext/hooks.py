@@ -13,6 +13,7 @@ source_link = "https://github.com/frappe/erpnext"
 app_logo_url = '/assets/erpnext/images/erp-icon.svg'
 
 
+
 develop_version = '12.x.x-develop'
 
 app_include_js = "assets/js/erpnext.min.js"
@@ -227,12 +228,20 @@ doc_events = {
 		"on_submit": "erpnext.stock.doctype.material_request.material_request.update_completed_and_requested_qty",
 		"on_cancel": "erpnext.stock.doctype.material_request.material_request.update_completed_and_requested_qty"
 	},
+	"Student Semester": {
+		"after_insert": "registry.student_semester_timetable.create_assessment",
+	},
 
 
-	# "Attendance Test": {
-	# 	"on_update": "hrms.hrms.doctype.attendance_test.attendance_test.update_submitted_attendance"
+	"Job Position": {
+		"after_insert": "hrms.advancement_api.create_hrms_job_opening",
+	},
 
+	# "Sample Test": {
+	# 	"on_update": "registry.student_semester_timetable.sample_test",
 	# },
+
+
 
 
 
@@ -276,22 +285,41 @@ doc_events = {
 		"after_insert": "erpnext.communication.doctype.call_log.call_log.set_caller_information",
 		"validate": "erpnext.crm.utils.update_lead_phone_numbers"
 	},
+	
 	"Lead": {
 		"after_insert": "erpnext.communication.doctype.call_log.call_log.set_caller_information"
 	},
+
+
+	# "HRMS Teams": {
+	# 	# "on_update": "hrms.setup_update.on_updated"
+	# },
+
 	"Email Unsubscribe": {
 		"after_insert": "erpnext.crm.doctype.email_campaign.email_campaign.unsubscribe_recipient"
 	},
-	"Contract": {
-			#"on_update": "erpnext.crm.doctype.contract.contract.check_default_cntract"
-	}
-}
 
+	# "HRMS Leave Application": {
+	# 	"on_update": "faculty.classroom_calenders.create_replacement_issue"
+	# },
+
+
+
+	"Contract": {
+		# "after_insert": "hrms.advancement_api.create_hrms_advacement_after_contract",
+			"after_insert": "erpnext.crm.doctype.contract.contract.create_advancement_record"
+			# "on_update": "erpnext.crm.doctype.contract.contract.check_default_cntract"
+
+	}
+
+
+}
+# all methods are commented due to failed jobs
 scheduler_events = {
-	"all": [
-		"erpnext.projects.doctype.project.project.project_status_update_reminder",
-		"erpnext.healthcare.doctype.patient_appointment.patient_appointment.set_appointment_reminder"
-	],
+	# "all": [
+	# 	"erpnext.projects.doctype.project.project.project_status_update_reminder",
+	# 	"erpnext.healthcare.doctype.patient_appointment.patient_appointment.set_appointment_reminder"
+	# ],
 	"hourly": [
 		'erpnext.hr.doctype.daily_work_summary_group.daily_work_summary_group.trigger_emails',
 		"erpnext.accounts.doctype.subscription.subscription.process_all",
@@ -300,7 +328,7 @@ scheduler_events = {
 		"erpnext.erpnext_integrations.doctype.plaid_settings.plaid_settings.automatic_synchronization",
 		"erpnext.projects.doctype.project.project.hourly_reminder",
 		"erpnext.projects.doctype.project.project.collect_project_status",
-		"erpnext.hr.doctype.shift_type.shift_type.process_auto_attendance_for_all_shifts",
+		# "erpnext.hr.doctype.shift_type.shift_type.process_auto_attendance_for_all_shifts",
 		"erpnext.support.doctype.issue.issue.set_service_level_agreement_variance",
 	],
 	"daily": [

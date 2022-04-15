@@ -9,7 +9,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate, now_datetime, nowdate
 
-from hrms.leaves_api import creating_employees_leaves_data
+#from hrms.leaves_api import creating_employees_leaves_data
 
 
 import datetime
@@ -34,7 +34,7 @@ class Contract(Document):
 			name = "{} - {}".format(name, count)
 		self.name = _(name)
 
-	def after_insert(self):		
+	def after_insert(self):	
 		if self.team:
 			doc = frappe.get_doc("HRMS Teams", self.team)			
 			doc.append("user_staff",{
@@ -43,7 +43,12 @@ class Contract(Document):
 			doc.save() 
 
 		if not frappe.db.get_value("Employee", {"name":  self.party_name},"user_id"):
-			create_employee_user(self.party_name)		
+			create_employee_user(self.party_name, self.company)	
+		
+		# if self.job_title:
+		# 	self.create_advancement_record()
+
+		
    
 	def validate(self):
 		self.validate_dates()
@@ -52,12 +57,10 @@ class Contract(Document):
 		else:
 			self.status = "Unsigned"
 
-
-
-		self.create_advancement_record()
 		# self.save_team_in_hrms_team()
 		self.add_role_in_users_roles()
-		self.add_employee_in_job_position()
+		if self.job_title:
+			self.add_employee_in_job_position()
 
 
 		self.set_custom_work_hour_template()
@@ -87,7 +90,8 @@ class Contract(Document):
 					current_date_and_time = datetime.strptime(str(out_time), "%H:%M:%S")
 					row  = {
 					"day": work_hours[i].get("day") ,
-					"end_time" : str(current_date_and_time + timedelta(hours = int(work_hours[i].get("work_hours")))).split(" ")[1],
+					# "end_time" : str(current_date_and_time + timedelta(hours = int(work_hours[i].get("work_hours")))).split(" ")[1],
+					"end_time" : str(current_date_and_time + timedelta(hours = float(work_hours[i].get("work_hours")))).split(" ")[1],
 					"has_start_time" : 1}
 					self.work_hour_template_detail[i].update(row)
 				else:
@@ -150,7 +154,7 @@ class Contract(Document):
 	def add_employee_in_job_position(self):
 		check = frappe.get_all('Job Position',
 				filters = [
-							["company","=", frappe.defaults.get_user_default("Company")],
+							["company","=",  self.company ],
 							['name',  '=', self.job_title],
 							['Employee Staff', 'employee', '=', self.party_name],
 						],
@@ -165,39 +169,6 @@ class Contract(Document):
 			frappe.db.commit()
 
 	#custom method Created advancment doc records
-
-	def create_advancement_record(self):
-		if self.job_title and self.party_name:
-			a = frappe.db.get_value("HRMS Advancement", 
-				{'employee_id':self.party_name},["name"])
-			job = frappe.get_doc("Job Position", self.job_title)
-			skill = job.get("skills")
-			if a:
-				# frappe.msgprint("Record Exsited Advancement")
-				doc = frappe.get_doc("HRMS Advancement",a)
-				doc.employee_id = self.party_name
-				doc.company = "Limkokwing University Creative Technology"
-				doc.index_ratio = int(50)
-				doc.index_status = "Low Index"
-				doc.average_status = "Execllent"
-				doc.save()
-				frappe.db.commit()
-			else:
-				new_doc = frappe.new_doc("HRMS Advancement")
-				new_doc.job_opening = self.job_title
-				new_doc.employee_id = self.party_name
-				new_doc.company = "Limkokwing University Creative Technology"
-				for b in skill:
-				    new_doc.append("job_related_skills",{
-				        "skill_name" : b.get("skill_name"),
-				        "supervisor_assessment" : 0,
-				        "self_staff_assessment" : 0
-				        })
-				new_doc.insert()
-				frappe.db.commit()
-				creating_employees_leaves_data(self.party_name)
-			# self.add_employee_in_job_position()
-	#custom method assigned team inside hrms team doctype
 
 	def save_team_in_hrms_team(self):
 		if self.team:
@@ -260,16 +231,17 @@ class Contract(Document):
 	def add_role_in_users_roles(self):
 		if self.employee_role and self.company:
 			for i in self.employee_role:
-				check = frappe.get_all('User Roles',
-						filters = [
-									["company","=", self.company or frappe.defaults.get_user_default("Company")],
-									['role_name',  '=', i.get("role_name")],
-									['Employee Staff', 'employee', '=', self.party_name],
-								],
-								fields = ["name"]
-								)
+				check = frappe.db.sql("select r.name from `tabUser Roles` r join `tabEmployee Staff` s on r.name=s.parent where company = '{}' and r.name = '{}' and s.employee = '{}'".format(self.company,i.get("role"),self.party_name),as_dict=True)
+				# check = frappe.get_all('User Roles',
+				# 		filters = [
+				# 					["company","=", self.company or frappe.defaults.get_user_default("Company")],
+				# 					['name',  '=', i.get("name")],
+				# 					['Employee Staff', 'employee', '=', self.party_name],
+				# 				],
+				# 				fields = ["name"]
+				# 				)
 				if not check:
-					doc = frappe.get_doc("User Roles", i.get("role_name") )
+					doc = frappe.get_doc("User Roles", i.get("role") )
 					if doc:
 						doc.append("user_staff",{
 						"employee":self.party_name,
@@ -435,9 +407,10 @@ def random_username(name=None):
 	return username
 
 @frappe.whitelist()
-def checking_user_id(name=None,user_id=None):
+def checking_user_id(name=None,user_id=None, company=None):
 	#frappe.msgprint(name + ' '+ user_id)
 	doc = frappe.get_doc("Employee",name)
+	doc.company = company
 	doc.user_id = user_id
 	doc.prefered_email = user_id
 	doc.create_user_permission = 0
@@ -447,7 +420,7 @@ def checking_user_id(name=None,user_id=None):
 	frappe.db.commit()
 
 @frappe.whitelist()
-def create_employee_user(party_name):
+def create_employee_user(party_name, company):
 	"""Create a system user for employee creation if not already exists"""
 	result = frappe.db.get_value("Employee", {"name":party_name}, ["name","primary_email","first_name","gender"],as_dict=1)		
 	if not frappe.db.exists("User", result.primary_email):
@@ -498,16 +471,29 @@ def create_employee_user(party_name):
 			'username': username,
 			'email': result.primary_email,
 			'new_password':'test_123',
-			'gender': result.gender,			
+			'gender': result.gender,
+			'send_welcome_email':0,
+   			'backoffice_login': 0,			
+			'company':company,
 			'user_type': 'System User'
 			})
 		emp_user.flags.ignore_permissions = True
 		emp_user.add_roles("System Manager")
+		# emp_user.add_roles("AQA Department")
+		# emp_user.add_roles("Faculty Department")
+		# emp_user.add_roles("Marketing Manager")
+		# emp_user.add_roles("Marketing Agent")
+		# emp_user.add_roles("Registry Department")	
+		emp_user.add_roles("HR User")
+		emp_user.add_roles("HRMS Manager")
+		emp_user.add_roles("HR Manager")
+		emp_user.add_roles("HRMS Admin")
+		emp_user.add_roles("HRMS Supervisor")	  	 
 		emp_user.save()
 		frappe.db.commit()
 		update_password_link = emp_user.reset_password()
 		#frappe.msgprint(result.primary_email +  result.name)	
-		checking_user_id(result.name, result.primary_email)
+		checking_user_id(result.name, result.primary_email, company)
 		#frappe.db.sql("""update `tabEmployee` set user_id = '{}' where name = '{}' """.format(self.primary_email, self.name),as_dict=True)    
 		#check = frappe.db.sql("update `tabEmployee` set user_id = 'owais.zafar@contentcreation.com.my' where name = 'HR-EMP-00086' ",as_dict=True)   
 		#frappe.db.commit()
@@ -573,5 +559,46 @@ def create_employee_user(party_name):
 
 
 
+
+
+
+
+@frappe.whitelist()
+def create_advancement_record(self , method):
+	from faculty.faculty_utils import get_company
+	# company = get_company().get("company")		
+	if self.job_title and self.party_name:
+		a = frappe.db.get_value("HRMS Advancement", 
+			{'employee_id':self.party_name},["name"])
+		job = frappe.get_doc("Job Position", self.job_title)
+		skill = job.get("skills")
+		if a:
+			# frappe.msgprint("Record Exsited Advancement")
+			doc = frappe.get_doc("HRMS Advancement",a)
+			doc.employee_id = self.party_name
+			# doc.company = self.company
+			doc.index_ratio = int(50)
+			doc.index_status = "Low Index"
+			doc.average_status = "Execllent"
+			doc.save()
+			frappe.db.commit()
+			
+		else:
+			print("")
+			new_doc = frappe.new_doc("HRMS Advancement")
+			new_doc.job_opening = self.job_title
+			new_doc.employee_id = self.party_name
+			new_doc.company = self.company
+			for b in skill:
+				new_doc.append("job_related_skills",{
+					"skill_name" : b.get("skill_name"),
+					"supervisor_assessment" : 0,
+					"self_staff_assessment" : 0
+					})
+			new_doc.insert()
+			frappe.db.commit()
+			#creating_employees_leaves_data(self.party_name)
+		# self.add_employee_in_job_position()
+#custom method assigned team inside hrms team doctype
 
 

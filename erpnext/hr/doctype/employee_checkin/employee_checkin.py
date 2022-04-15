@@ -82,7 +82,7 @@ class EmployeeCheckin(Document):
 			res["message"] = "This employee already has a log with the same timestamp"
 		else:
 			res["message"] = "Go Head to CLock in out"
-			res["result"] : True
+			res["result"] = True
 
 		return res
 
