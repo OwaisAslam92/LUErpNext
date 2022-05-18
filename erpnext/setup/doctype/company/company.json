@@ -1,5 +1,4 @@
 {
- "actions": [],
  "allow_import": 1,
  "allow_rename": 1,
  "autoname": "field:company_name",
@@ -12,6 +11,7 @@
   "details",
   "company_name",
   "abbr",
+  "logo",
   "change_abbr",
   "is_group",
   "cb0",
@@ -723,15 +723,19 @@
    "fieldtype": "Link",
    "label": "Default Buying Terms",
    "options": "Terms and Conditions"
+  },
+  {
+   "fieldname": "logo",
+   "fieldtype": "Attach",
+   "label": "logo"
   }
  ],
  "icon": "fa fa-building",
  "idx": 1,
  "image_field": "company_logo",
  "is_tree": 1,
- "links": [],
- "modified": "2020-03-22 18:26:03.145312",
- "modified_by": "Administrator",
+ "modified": "2022-05-13 10:44:45.285026",
+ "modified_by": "sheeraz.kaleem@contentcreation.com.my",
  "module": "Setup",
  "name": "Company",
  "nsm_parent_field": "parent_company",
