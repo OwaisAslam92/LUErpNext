@@ -57,12 +57,10 @@ class Contract(Document):
 		else:
 			self.status = "Unsigned"
 
-		# self.save_team_in_hrms_team()
+		self.save_team_in_hrms_team()
 		self.add_role_in_users_roles()
 		if self.job_title:
 			self.add_employee_in_job_position()
-
-
 		self.set_custom_work_hour_template()
 
 	#def on_update():
@@ -97,16 +95,6 @@ class Contract(Document):
 				else:
 					row  = {"end_time" : "0:00:00"}
 					self.work_hour_template_detail[i].update(row)
-
-
-
-
-
-
-
-
-
-
 
 	# def before_update_after_submit(self):
 	# 	self.update_contract_status()
@@ -181,15 +169,17 @@ class Contract(Document):
 				}, "name")
 			if not staff:
 				new = frappe.new_doc("Employee Staff")
-				new.parent = self.team,
-				new.parentfield = " user_staff",
-				new.parenttype = "HRMS Teams",
-				new.employee  = self.party_name,
-				new.save()
+				new.parent = self.team
+				new.parentfield = "user_staff"
+				new.parenttype = "HRMS Teams"
+				new.employee  = self.party_name
+				new.employee_name  = self.employee_name
+				new.insert(ignore_permissions=True,ignore_mandatory=True)    				
 				frappe.db.commit()
 				frappe.msgprint("Staff Updated in Team.")
 			else:
-				frappe.msgprint("Team already exsit")
+				#frappe.msgprint("Team already exsit")
+				return True
 
 
 	#custom method aassigned name employee inside the tempalte
@@ -230,8 +220,17 @@ class Contract(Document):
 	@frappe.whitelist()
 	def add_role_in_users_roles(self):
 		if self.employee_role and self.company:
+			new_roles = []
 			for i in self.employee_role:
-				check = frappe.db.sql("select r.name from `tabUser Roles` r join `tabEmployee Staff` s on r.name=s.parent where company = '{}' and r.name = '{}' and s.employee = '{}'".format(self.company,i.get("role"),self.party_name),as_dict=True)
+				new_roles.append(i.get("role"))
+			roles = tuple(new_roles)
+			if len(roles)	== 1:
+				roles = str(roles).replace(",", "") 	
+    		
+			frappe.db.sql(f"delete from `tabEmployee Staff` where employee= '{self.party_name}' and parenttype='User Roles' and parent not in {roles}")
+			#return new_roles
+			for i in self.employee_role:
+				check = frappe.db.sql("select r.name from `tabUser Roles` r join `tabEmployee Staff` s on r.name=s.parent where company = '{}' and s.parenttype='User Roles' and s.parent = '{}' and r.name = '{}' and s.employee = '{}'".format(self.company,i.get("role"),i.get("role"),self.party_name),as_dict=True,debug= True)
 				# check = frappe.get_all('User Roles',
 				# 		filters = [
 				# 					["company","=", self.company or frappe.defaults.get_user_default("Company")],
@@ -243,9 +242,8 @@ class Contract(Document):
 				if not check:
 					doc = frappe.get_doc("User Roles", i.get("role") )
 					if doc:
-						doc.append("user_staff",{
-						"employee":self.party_name,
-						})
+						doc.append("user_staff",{"employee":self.party_name})
+					#return doc
 						doc.save(ignore_permissions=True)
 						frappe.db.commit()
 

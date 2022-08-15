@@ -12,11 +12,13 @@
   {
    "fieldname": "skill_name",
    "fieldtype": "Data",
+   "in_list_view": 1,
    "label": "Skill Name"
   },
   {
    "fieldname": "company",
    "fieldtype": "Link",
+   "in_list_view": 1,
    "label": "Company",
    "options": "Company"
   },
@@ -28,8 +30,8 @@
    "label": "Company Abbr"
   }
  ],
- "modified": "2022-01-27 12:53:09.846768",
- "modified_by": "waliullah.thebo@contentcreation.com.my",
+ "modified": "2022-05-31 16:12:21.468757",
+ "modified_by": "owais.zafar@contentcreation.com.my",
  "module": "HR",
  "name": "Skill",
  "owner": "Administrator",
