@@ -52,10 +52,11 @@ class Contract(Document):
    
 	def validate(self):
 		self.validate_dates()
-		if self.is_signed:
-			self.status = get_status(self.start_date, self.end_date)
-		else:
-			self.status = "Unsigned"
+		if self.status != 'Left':
+			if self.is_signed:
+				self.status = get_status(self.start_date, self.end_date)
+			else:
+				self.status = "Unsigned"
 
 		self.save_team_in_hrms_team()
 		self.add_role_in_users_roles()
@@ -279,14 +280,17 @@ def update_status_for_contracts():
 
 	contracts = frappe.get_all("Contract",
 								filters={"is_signed": True,
-										"docstatus": 1},
-								fields=["name", "start_date", "end_date"])
+										"docstatus": 0},
+								fields=["name", "start_date", "end_date","staff_category"])
 
 	for contract in contracts:
-		status = get_status(contract.get("start_date"),
-							contract.get("end_date"))
+		status = get_status(contract.get("start_date"),contract.get("end_date"))
 
 		frappe.db.set_value("Contract", contract.get("name"), "status", status)
+		#frappe.db.set_value("Employee", contract.get("name"), "status", status)
+		#frappe.db.set_value("Employee", contract.get("name"), "contract_start_date", contract.get("start_date"))
+		#frappe.db.set_value("Employee", contract.get("name"), "contract_end_date", contract.get("end_date"))
+		frappe.db.set_value("Employee", contract.get("name"), "staff_category", contract.get("staff_category"))
 
 
 #def check_default_cntract(doc, method):
