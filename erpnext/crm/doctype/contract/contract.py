@@ -231,7 +231,7 @@ class Contract(Document):
 			frappe.db.sql(f"delete from `tabEmployee Staff` where employee= '{self.party_name}' and parenttype='User Roles' and parent not in {roles}")
 			#return new_roles
 			for i in self.employee_role:
-				check = frappe.db.sql("select r.name from `tabUser Roles` r join `tabEmployee Staff` s on r.name=s.parent where company = '{}' and s.parenttype='User Roles' and s.parent = '{}' and r.name = '{}' and s.employee = '{}'".format(self.company,i.get("role"),i.get("role"),self.party_name),as_dict=True,debug= True)
+				check = frappe.db.sql("select r.name from `tabUser Roles` r join `tabEmployee Staff` s on r.name=s.parent where company = '{}' and s.parenttype='User Roles' and s.parent = '{}' and r.name = '{}' and s.employee = '{}'".format(self.company,i.get("role"),i.get("role"),self.party_name),as_dict=True,debug= False)
 				# check = frappe.get_all('User Roles',
 				# 		filters = [
 				# 					["company","=", self.company or frappe.defaults.get_user_default("Company")],
@@ -290,7 +290,7 @@ def update_status_for_contracts():
 		#frappe.db.set_value("Employee", contract.get("name"), "status", status)
 		#frappe.db.set_value("Employee", contract.get("name"), "contract_start_date", contract.get("start_date"))
 		#frappe.db.set_value("Employee", contract.get("name"), "contract_end_date", contract.get("end_date"))
-		frappe.db.set_value("Employee", contract.get("name"), "staff_category", contract.get("staff_category"))
+		frappe.db.set_value("Employee", contract.get("name"), "staff_category", contract.get("staff_category"))  
 
 
 #def check_default_cntract(doc, method):
