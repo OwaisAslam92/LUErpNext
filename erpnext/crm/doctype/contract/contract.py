@@ -52,10 +52,11 @@ class Contract(Document):
    
 	def validate(self):
 		self.validate_dates()
-		if self.is_signed:
-			self.status = get_status(self.start_date, self.end_date)
-		else:
-			self.status = "Unsigned"
+		if self.status != 'Left':
+			if self.is_signed:
+				self.status = get_status(self.start_date, self.end_date)
+			else:
+				self.status = "Unsigned"
 
 		self.save_team_in_hrms_team()
 		self.add_role_in_users_roles()
@@ -230,7 +231,7 @@ class Contract(Document):
 			frappe.db.sql(f"delete from `tabEmployee Staff` where employee= '{self.party_name}' and parenttype='User Roles' and parent not in {roles}")
 			#return new_roles
 			for i in self.employee_role:
-				check = frappe.db.sql("select r.name from `tabUser Roles` r join `tabEmployee Staff` s on r.name=s.parent where company = '{}' and s.parenttype='User Roles' and s.parent = '{}' and r.name = '{}' and s.employee = '{}'".format(self.company,i.get("role"),i.get("role"),self.party_name),as_dict=True,debug= True)
+				check = frappe.db.sql("select r.name from `tabUser Roles` r join `tabEmployee Staff` s on r.name=s.parent where company = '{}' and s.parenttype='User Roles' and s.parent = '{}' and r.name = '{}' and s.employee = '{}'".format(self.company,i.get("role"),i.get("role"),self.party_name),as_dict=True,debug= False)
 				# check = frappe.get_all('User Roles',
 				# 		filters = [
 				# 					["company","=", self.company or frappe.defaults.get_user_default("Company")],
@@ -279,14 +280,17 @@ def update_status_for_contracts():
 
 	contracts = frappe.get_all("Contract",
 								filters={"is_signed": True,
-										"docstatus": 1},
-								fields=["name", "start_date", "end_date"])
+										"docstatus": 0},
+								fields=["name", "start_date", "end_date","staff_category"])
 
 	for contract in contracts:
-		status = get_status(contract.get("start_date"),
-							contract.get("end_date"))
+		status = get_status(contract.get("start_date"),contract.get("end_date"))
 
 		frappe.db.set_value("Contract", contract.get("name"), "status", status)
+		#frappe.db.set_value("Employee", contract.get("name"), "status", status)
+		#frappe.db.set_value("Employee", contract.get("name"), "contract_start_date", contract.get("start_date"))
+		#frappe.db.set_value("Employee", contract.get("name"), "contract_end_date", contract.get("end_date"))
+		frappe.db.set_value("Employee", contract.get("name"), "staff_category", contract.get("staff_category"))  
 
 
 #def check_default_cntract(doc, method):
