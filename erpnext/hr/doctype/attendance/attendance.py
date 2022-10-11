@@ -67,6 +67,7 @@ class Attendance(Document):
 			else:
 				print(" Yes Holiday ")
 				self.status =  "Holiday"
+				self.overall_status = "Holiday"
 				self.m_status =  "Holiday"
 
 			leave = self.check_leave_record()
@@ -76,9 +77,11 @@ class Attendance(Document):
 				frappe.msgprint(" Found Leave")
 				if leave.get("day") == 1:
 					self.status =  "On Leave"
+					self.overall_status = "On Leave"
 					self.m_status =  "On Leave"
 				if leave.get("day") == 2:
 					self.status =  "Half Day"
+					self.overall_status = "Half Day"
 					self.m_status =  "Half Day"
 			alphabet_day = self.findDay() # Work Hour Template
 			time_in_list = ["00:00:00","00:00:0","0:00:00"]	
@@ -96,6 +99,7 @@ class Attendance(Document):
 						if not matched_day.get("has_start_time"):
 							print("Rest day")
 							self.status = "Rest Day"
+							self.overall_status = "Rest Day"
 							self.m_status = "Rest Day"
 						start_time =  str(matched_day.get("start_time"))
 						if self.attendance_date:
@@ -110,6 +114,7 @@ class Attendance(Document):
 									self.early_exit = 0
 									self.over_time = "00:00:00" 
 									self.over_work = 0
+									self.overall_status = "Attended"
 									self.time_out = "00:00:00"
 									self.early_exist_time  = "00:00:00"
 									self.last_time_out = "00:00:00"
@@ -117,6 +122,7 @@ class Attendance(Document):
 								elif str(self.time_in) not in time_in_list and str(self.time_out) not in time_in_list:
 									frappe.msgprint("Self Time not in TimeInList and timeout not in timeinlist ")
 									self.check_in_status = "OUT"
+									self.overall_status = "Attended"
 									self.first_time_in = self.time_in
 									self.last_time_out = self.time_out
 									self.total_work_hour = time_diff_in_hours(str(self.time_in) ,str(self.time_out))
@@ -124,6 +130,7 @@ class Attendance(Document):
 										self.over_work = 1
 										if self.status not in ["On Leave", "Holiday", "Rest Day"]:
 											self.m_status = "late Clock Out"
+											self.overall_status = "Attended"
 											frappe.msgprint("Late Clock Out. Please Fil The Reason.")
 									else:
 										self.over_work = 0;
@@ -142,12 +149,14 @@ class Attendance(Document):
 										print("")
 										if self.status not in ["On Leave", "Half Day", "Holiday", "Rest Day"]:
 											self.m_status = "Late Clock In"
+											self.overall_status = "Attended"
 											self.status = "Late Clock In"
 									if self.late_entry == 0:
 										self.early_exist_time = "00:00:00"
 										self.over_time = "00:00:00"
 										if self.status not in ["On Leave", "Half Day", "Holiday", "Rest Day"]:
 											self.m_status = "On Duty"
+											self.overall_status = "Attended"
 											self.status = "On Duty"
 										self.late_entry_time = "00:00:00"
 
@@ -194,6 +203,7 @@ class Attendance(Document):
 							self.over_work = 1
 							if self.status not in ["On Leave", "Holiday", "Rest Day"]:
 								self.m_status = "late Clock Out"
+								self.overall_status = "Attended"
 								frappe.msgprint("Late Clock Out. Please Fil The Reason.")
 						else:
 							self.over_work = 0;
@@ -212,12 +222,14 @@ class Attendance(Document):
 							print("")
 							if self.status not in ["On Leave", "Half Day", "Holiday", "Rest Day"]:
 								self.m_status = "Late Clock In"
+								self.overall_status = "Attended"
 								self.status = "Late Clock In"
 						if self.late_entry == 0:
 							self.early_exist_time = "00:00:00"
 							self.over_time = "00:00:00"
 							if self.status not in ["On Leave", "Half Day", "Holiday", "Rest Day"]:
 								self.m_status = "On Duty"
+								self.overall_status = "Attended"
 								self.status = "On Duty"
 							self.late_entry_time = "00:00:00"
 			else:
@@ -263,11 +275,13 @@ class Attendance(Document):
 						res["message"] = "----"
 						if update_doc.status not in  ["On Leave", "Holiday", "Rest Day"]:
 							update_doc.m_status = "Late Clock Out"
+							update_doc.overall_status = "Attended"
 						update_doc.over_work = 1
 					if datetime.strptime(str(update_doc.total_work_hour), "%H:%M:%S") < datetime.strptime(str("8:59:00"), "%H:%M:%S"):
 						update_doc.early_exit = 1
 						if update_doc.status not in  ["On Leave", "Holiday", "Rest Day"]:
 							update_doc.m_status = "Early Clock Out"
+							update_doc.overall_status = "Attended"
 					employee_checkin.log_type = "OUT"
 					update_doc.save(ignore_permissions=True)
 					frappe.db.commit()
@@ -275,6 +289,7 @@ class Attendance(Document):
 					res["updated"] =  1 
 					res["status"] = update_doc.status
 					res["mstatus"] = update_doc.m_status
+					res["overall_status"] = update_doc.overall_status
 					res["success"] =  True
 		else:
 			res["message"] = "Attendance not Found"
@@ -599,6 +614,7 @@ def update_submitted_attendance(doc, method):
 							doc.over_work = 1
 							if doc.status not in ["On Leave", "Holiday", "Rest Day"]:
 								doc.m_status = "late Clock Out"
+								doc.overall_status = "Attended"
 								frappe.msgprint("Late Clock Out. Please Fil The Reason.")
 						else:
 							doc.over_work = 0;
@@ -613,12 +629,14 @@ def update_submitted_attendance(doc, method):
 							print("")
 							if doc.status not in ["On Leave", "Half Day", "Holiday", "Rest Day"]:
 								doc.m_status = "Late Clock In"
+								doc.overall_status = "Attended"
 								doc.status = "Late Clock In"
 						if doc.late_entry == 0:
 							doc.early_exist_time = "00:00:00"
 							doc.over_time = "00:00:00"
 							if doc.status not in ["On Leave", "Half Day", "Holiday", "Rest Day"]:
 								doc.m_status = "On Duty"
+								doc.overall_status = "Attended"
 								doc.status = "On Duty"
 							doc.late_entry_time = "00:00:00"
 					doc.save()
