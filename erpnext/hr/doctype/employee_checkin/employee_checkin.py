@@ -259,6 +259,7 @@ class EmployeeCheckin(Document):
 						print(" Yes Holiday ")
 						doc.status =  "Holiday"
 						doc.m_status =  "Holiday"
+						doc.overall_status =  "Holiday"
 
 					leave = self.check_leave_record()
 					if leave.get("result") == False:
@@ -268,9 +269,11 @@ class EmployeeCheckin(Document):
 						if leave.get("day") == 1:
 							doc.status =  "On Leave"
 							doc.m_status =  "On Leave"
+							doc.overall_status =  "On Leave"
 						if leave.get("day") == 2:
 							doc.status =  "Half Day"
 							doc.m_status =  "Half Day"
+							doc.overall_status =  "Half Day"
 
 
 
@@ -293,6 +296,7 @@ class EmployeeCheckin(Document):
 								print("Rest day")
 								doc.status = "Rest Day"
 								doc.m_status = "Rest Day"
+								doc.overall_status =  "Rest Day"
 							doc.total_job_hour = "00:00:00"
 							start_time =  str(matched_day.get("start_time"))
 							if attendance_date:
@@ -306,6 +310,7 @@ class EmployeeCheckin(Document):
 										doc.time_out = "00:00:00"
 										doc.early_exist_time  = "00:00:00"
 										doc.time_in = time
+										doc.overall_status =  "Attended"
 										doc.last_time_out = "00:00:00"
 										doc.total_work_hour = "00:00:00"
 										if datetime.strptime(str(time), "%H:%M:%S") > datetime.strptime(str("09:30:00"), "%H:%M:%S"):
@@ -317,12 +322,14 @@ class EmployeeCheckin(Document):
 											print("")
 											if doc.status not in ["On Leave", "Half Day", "Holiday", "Rest Day"]:
 												doc.m_status = "Late Clock In"
+												doc.overall_status =  "On Duty"
 												doc.status = "Late Clock In"
 										if doc.late_entry == 0:
 											doc.early_exist_time = "00:00:00"
 											doc.over_time = "00:00:00"
 											if doc.status not in ["On Leave", "Half Day", "Holiday", "Rest Day"]:
 												doc.m_status = "On Duty"
+												doc.overall_status =  "On Duty"
 												doc.status = "On Duty"
 											doc.late_entry_time = "00:00:00"
 											doc.ignore_validate = True
@@ -393,6 +400,7 @@ class EmployeeCheckin(Document):
 								doc.over_work = 1
 								if doc.status not in ["On Leave", "Holiday", "Rest Day"]:
 									doc.m_status = "late Clock Out"
+									doc.overall_status =  "Attended"
 							else:
 								doc.over_work = 0;
 							if datetime.strptime(str(doc.total_work_hour), "%H:%M:%S") <= datetime.strptime(str("08:59:00"), "%H:%M:%S"):
@@ -400,6 +408,7 @@ class EmployeeCheckin(Document):
 							else:
 								doc.early_exit = 0;
 							doc.check_in_status = "OUT" 
+							doc.overall_status =  "Attended"
 							doc.docstatus = 1;
 							doc.ignore_validate = True
 							doc.save(
@@ -462,11 +471,13 @@ class EmployeeCheckin(Document):
 							update_doc.over_time = "00:00:00"
 							if update_doc.status not in  ["On Leave", "Holiday", "Rest Day"]:
 								update_doc.m_status = "Late Clock In"
+								update_doc.overall_status =  "On Duty"
 						else:
 							update_doc.early_exist_time = "00:00:00"
 							update_doc.over_time = "00:00:00"
 							if update_doc.status not in  ["On Leave", "Holiday", "Rest Day"]:
 								update_doc.m_status = "On Duty"
+								update_doc.overall_status =  "On Duty"
 							update_doc.late_entry_time = "00:00:00"
 						update_doc.check_in_status = "IN"
 						update_doc.save()
@@ -474,6 +485,7 @@ class EmployeeCheckin(Document):
 						res["updated"] =  1 
 						res["status"] = update_doc.status
 						res["mstatus"] = update_doc.m_status
+						res["overall_status"] = update_doc.overall_status
 						res["success"] =  True
 
 				else:
@@ -498,18 +510,21 @@ class EmployeeCheckin(Document):
 							res["message"] = "Over Time found. Please Fill the Late Clock Out Form"
 							if update_doc.status not in  ["On Leave", "Holiday", "Rest Day"]:
 								update_doc.m_status = "Late Clock Out"
+								update_doc.overall_status =  "Attended"
 							update_doc.over_work = 1
 							# update_doc.over_time = count_late_time(str(update_doc.total_work_hour) , str("9:00:00"))
 						if datetime.strptime(str(update_doc.total_work_hour), "%H:%M:%S") < datetime.strptime(str("8:59:00"), "%H:%M:%S"):
 							update_doc.early_exit = 1
 							if update_doc.status not in  ["On Leave", "Holiday", "Rest Day"]:
 								update_doc.m_status = "Early Clock Out"
+								update_doc.overall_status =  "Attended"
 						update_doc.check_in_status = "OUT"
 						update_doc.save(ignore_permissions=True)
 						res["message"] =  "Updated Attendance" 
 						res["updated"] =  1 
 						res["status"] = update_doc.status
 						res["mstatus"] = update_doc.m_status
+						res["overall_status"] = update_doc.overall_status
 						res["success"] =  True
 
 		else:
