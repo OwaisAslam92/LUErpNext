@@ -260,6 +260,7 @@ class EmployeeCheckin(Document):
 						doc.status =  "Holiday"
 						doc.overall_status =  "Holiday"
 						doc.m_status =  "Holiday"
+						doc.overall_status =  "Holiday"
 
 					leave = self.check_leave_record()
 					if leave.get("result") == False:
@@ -270,10 +271,12 @@ class EmployeeCheckin(Document):
 							doc.status =  "On Leave"
 							doc.overall_status =  "On Leave"
 							doc.m_status =  "On Leave"
+							doc.overall_status =  "On Leave"
 						if leave.get("day") == 2:
 							doc.status =  "Half Day"
 							doc.overall_status =  "Half Day"
 							doc.m_status =  "Half Day"
+							doc.overall_status =  "Half Day"
 
 
 
@@ -310,6 +313,7 @@ class EmployeeCheckin(Document):
 										doc.time_out = "00:00:00"
 										doc.early_exist_time  = "00:00:00"
 										doc.time_in = time
+										doc.overall_status =  "Attended"
 										doc.last_time_out = "00:00:00"
 										doc.total_work_hour = "00:00:00"
 										if datetime.strptime(str(time), "%H:%M:%S") > datetime.strptime(str("09:30:00"), "%H:%M:%S"):
@@ -407,6 +411,7 @@ class EmployeeCheckin(Document):
 							else:
 								doc.early_exit = 0;
 							doc.check_in_status = "OUT" 
+							doc.overall_status =  "Attended"
 							doc.docstatus = 1;
 							doc.ignore_validate = True
 							doc.save(

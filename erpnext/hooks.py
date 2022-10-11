@@ -307,9 +307,9 @@ doc_events = {
 
 	"Contract": {
 		# "after_insert": "hrms.advancement_api.create_hrms_advacement_after_contract",
-			"after_insert": "erpnext.crm.doctype.contract.contract.create_advancement_record"
+		"after_insert": "erpnext.crm.doctype.contract.contract.create_advancement_record",
+		"on_update": "erpnext.crm.doctype.contract.contract.create_advancement_record"
 			# "on_update": "erpnext.crm.doctype.contract.contract.check_default_cntract"
-
 	}
 
 

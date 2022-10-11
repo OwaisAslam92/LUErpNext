@@ -8,6 +8,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate, now_datetime, nowdate
+from hrms.leaves_api import creating_employees_leaves_data
 
 #from hrms.leaves_api import creating_employees_leaves_data
 
@@ -44,6 +45,7 @@ class Contract(Document):
 
 		if not frappe.db.get_value("Employee", {"name":  self.party_name},"user_id"):
 			create_employee_user(self.party_name, self.company)	
+			
 		
 		# if self.job_title:
 		# 	self.create_advancement_record()
@@ -63,6 +65,7 @@ class Contract(Document):
 		if self.job_title:
 			self.add_employee_in_job_position()
 		self.set_custom_work_hour_template()
+		#creating_employees_leaves_data(self.party_name)		
 
 	#def on_update():
 	#	pass
@@ -280,17 +283,17 @@ def update_status_for_contracts():
 
 	contracts = frappe.get_all("Contract",
 								filters={"is_signed": True,
-										"docstatus": 0},
-								fields=["name", "start_date", "end_date","staff_category"])
+										"docstatus": 0,"default_contract": "1"},
+								fields=["name", "status","start_date", "end_date","staff_category","party_name"])
 
 	for contract in contracts:
 		status = get_status(contract.get("start_date"),contract.get("end_date"))
-
-		frappe.db.set_value("Contract", contract.get("name"), "status", status)
-		#frappe.db.set_value("Employee", contract.get("name"), "status", status)
-		#frappe.db.set_value("Employee", contract.get("name"), "contract_start_date", contract.get("start_date"))
-		#frappe.db.set_value("Employee", contract.get("name"), "contract_end_date", contract.get("end_date"))
-		frappe.db.set_value("Employee", contract.get("name"), "staff_category", contract.get("staff_category"))  
+		if status != contract.get("status"):
+			frappe.db.set_value("Contract", contract.get("name"), "status", status)
+			frappe.db.set_value("Employee", contract.get("party_name"), "status", status)
+			#frappe.db.set_value("Employee", contract.get("name"), "contract_start_date", contract.get("start_date"))
+			#frappe.db.set_value("Employee", contract.get("name"), "contract_end_date", contract.get("end_date"))
+			#frappe.db.set_value("Employee", contract.get("name"), "staff_category", contract.get("staff_category"))  
 
 
 #def check_default_cntract(doc, method):
@@ -570,20 +573,28 @@ def create_advancement_record(self , method):
 	from faculty.faculty_utils import get_company
 	# company = get_company().get("company")		
 	if self.job_title and self.party_name:
-		a = frappe.db.get_value("HRMS Advancement", 
-			{'employee_id':self.party_name},["name"])
+		a = frappe.db.get_value("HRMS Advancement", {'employee_id':self.party_name},["name"])				
 		job = frappe.get_doc("Job Position", self.job_title)
 		skill = job.get("skills")
 		if a:
-			# frappe.msgprint("Record Exsited Advancement")
-			doc = frappe.get_doc("HRMS Advancement",a)
-			doc.employee_id = self.party_name
-			# doc.company = self.company
-			doc.index_ratio = int(50)
-			doc.index_status = "Low Index"
-			doc.average_status = "Execllent"
-			doc.save()
-			frappe.db.commit()
+			previous_job = frappe.db.get_value("HRMS Advancement", {'name':self.party_name},["job_opening"])      
+			if self.job_title !=  previous_job:
+				doc = frappe.get_doc("HRMS Advancement",a)
+				doc.employee_id = self.party_name
+				doc.job_opening = self.job_title
+				doc.job_related_skills = ''
+				for b in skill:
+					doc.append("job_related_skills",{
+						"skill_name" : b.get("skill_name"),
+						"supervisor_assessment" : 0,
+						"self_staff_assessment" : 0
+						})    
+				# doc.company = self.company
+				doc.index_ratio = int(50)
+				doc.index_status = "Low Index"
+				doc.average_status = "Execllent"
+				doc.save()
+				frappe.db.commit()       
 			
 		else:
 			print("")

@@ -31,7 +31,7 @@ class Attendance(Document):
 		result = validate_today.get("result")
 		if result == 1:
 			frappe.msgprint("Record is ---  submitted")
-			update_submitted_attendance()			
+			update_submitted_attendance()
 			# d = validate_today.get("data").get("name")
 			# if d:
 				# frappe.msgprint("Record is submitted")
@@ -69,6 +69,7 @@ class Attendance(Document):
 				self.status =  "Holiday"
 				self.overall_status = "Holiday"
 				self.m_status =  "Holiday"
+				self.overall_status = "Holiday"
 
 			leave = self.check_leave_record()
 			if leave.get("result") == False:
@@ -79,10 +80,12 @@ class Attendance(Document):
 					self.status =  "On Leave"
 					self.overall_status = "On Leave"
 					self.m_status =  "On Leave"
+					self.overall_status = "On Leave"
 				if leave.get("day") == 2:
 					self.status =  "Half Day"
 					self.overall_status = "Half Day"
 					self.m_status =  "Half Day"
+					self.overall_status = "Half Day"
 			alphabet_day = self.findDay() # Work Hour Template
 			time_in_list = ["00:00:00","00:00:0","0:00:00"]	
 			work_hour_template = []
@@ -101,6 +104,7 @@ class Attendance(Document):
 							self.status = "Rest Day"
 							self.overall_status = "Rest Day"
 							self.m_status = "Rest Day"
+							self.overall_status = "Rest Day"
 						start_time =  str(matched_day.get("start_time"))
 						if self.attendance_date:
 							if str(self.time_in) in time_in_list and str(self.time_out) in time_in_list:
@@ -190,12 +194,14 @@ class Attendance(Document):
 						self.over_time = "00:00:00" 
 						self.over_work = 0
 						self.time_out = "00:00:00"
+						self.overall_status = "Attended"
 						self.early_exist_time  = "00:00:00"
 						self.last_time_out = "00:00:00"
 						self.total_work_hour = "00:00:00"
 					elif str(self.time_in) not in time_in_list and str(self.time_out) not in time_in_list:
 						frappe.msgprint("Self Time not in TimeInList and timeout not in timeinlist ")
 						self.check_in_status = "OUT"
+						self.overall_status = "Attended"
 						self.first_time_in = self.time_in
 						self.last_time_out = self.time_out
 						self.total_work_hour = time_diff_in_hours(str(self.time_in) ,str(self.time_out))
@@ -601,12 +607,14 @@ def update_submitted_attendance(doc, method):
 						doc.over_time = "00:00:00" 
 						doc.over_work = 0
 						doc.time_out = "00:00:00"
+						doc.overall_status = "Attended"
 						doc.early_exist_time  = "00:00:00"
 						doc.last_time_out = "00:00:00"
 						doc.total_work_hour = "00:00:00"
 					elif str(doc.time_in) not in time_in_list and str(doc.time_out) not in time_in_list:
 						frappe.msgprint("Self Time not in TimeInList and timeout not in timeinlist ")
 						doc.check_in_status = "OUT"
+						doc.overall_status = "Attended"
 						doc.first_time_in = doc.time_in
 						doc.last_time_out = doc.time_out
 						doc.total_work_hour = time_diff_in_hours(str(doc.time_in) ,str(doc.time_out))
@@ -631,6 +639,7 @@ def update_submitted_attendance(doc, method):
 								doc.m_status = "Late Clock In"
 								doc.overall_status = "Attended"
 								doc.status = "Late Clock In"
+								doc.overall_status = "Attended"
 						if doc.late_entry == 0:
 							doc.early_exist_time = "00:00:00"
 							doc.over_time = "00:00:00"
@@ -638,6 +647,7 @@ def update_submitted_attendance(doc, method):
 								doc.m_status = "On Duty"
 								doc.overall_status = "Attended"
 								doc.status = "On Duty"
+								doc.overall_status = "Attended"
 							doc.late_entry_time = "00:00:00"
 					doc.save()
 					doc.ignore_validate = True
